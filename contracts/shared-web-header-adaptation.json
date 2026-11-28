@@ -5,7 +5,8 @@
   "canonical_source": {
     "repository": "ElevenID/marty-ui",
     "directory": "ui/src/shared/web-layout",
-    "revision": "c56d6a7f061fe37ae4752a978e69dc235933d0fbc3c1705d032ee011b0fa98a4"
+    "revision": "c56d6a7f061fe37ae4752a978e69dc235933d0fbc3c1705d032ee011b0fa98a4",
+    "commit": "ec4277635a991e50eea10dd74f1328ce0a08b5db"
   },
   "adapted_files": [
     {
