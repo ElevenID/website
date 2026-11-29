@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { lstatSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import {
-  accessibilityWebsiteAdaptation, homepageAlignmentWebsiteAdaptation,
+  agentWebsiteAdaptation, accessibilityWebsiteAdaptation, homepageAlignmentWebsiteAdaptation,
   assertAccessibilityBytes, assertAgentWebsiteAdaptation,
 } from './fixtures/website-agent-adaptation.mjs';
 
@@ -46,7 +46,11 @@ test('accessibility repairs continue exact source history for eight reviewed fil
   for (const entry of record.adapted_files) {
     const file = new URL(entry.path, root);
     assert.ok(lstatSync(file).isFile() && !lstatSync(file).isSymbolicLink(), entry.path);
-    assertAgentWebsiteAdaptation(entry.path, priorIdentity(entry.path));
+    const agentEntry = agentWebsiteAdaptation.adapted_files.find((item) => item.path === entry.path);
+    assertAgentWebsiteAdaptation(entry.path, agentEntry ? {
+      originalBlob: agentEntry.source_original_blob,
+      previousBlob: agentEntry.previous_extracted_blob,
+    } : priorIdentity(entry.path));
   }
 });
 
