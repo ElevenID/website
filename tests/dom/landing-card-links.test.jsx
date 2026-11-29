@@ -127,7 +127,7 @@ it('centers the homepage section lead-ins using MUI Typography alignment', async
 
   for (const label of [
     'Define what trust means in your workflow.',
-    "So what breaks in today&apos;s identity systems?",
+    "So what breaks in today's identity systems?",
     "Here's how we fix it.",
   ]) {
     const text = screen.getByText(label);
