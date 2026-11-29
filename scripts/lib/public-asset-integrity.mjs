@@ -140,7 +140,7 @@ function validateBlogAssetManifest(manifest) {
   return byTarget;
 }
 
-export function selectPublicAssets(inventory, reconciliation = [], blogAssetManifest, websiteAdaptation) {
+export function selectPublicAssets(inventory, reconciliation = [], blogAssetManifest, websiteAdaptations) {
   if (inventory?.schema_version !== 1 || !Array.isArray(inventory.files)
     || !inventory.categories || !Array.isArray(reconciliation)) throw new Error('Invalid asset inventory');
   const selected = [];
@@ -173,7 +173,11 @@ export function selectPublicAssets(inventory, reconciliation = [], blogAssetMani
       entry.bytes = blogAsset.bytes;
     }
   }
-  if (websiteAdaptation !== undefined) {
+  // Continue each receipt from the previous selection while retaining the
+  // immutable inventory identity and duplicate checks within each receipt.
+  const adaptations = websiteAdaptations === undefined ? []
+    : (Array.isArray(websiteAdaptations) ? websiteAdaptations : [websiteAdaptations]);
+  for (const websiteAdaptation of adaptations) {
     if (websiteAdaptation?.schema_version !== 1
       || websiteAdaptation.purpose !== 'post-extraction-adaptation-record'
       || websiteAdaptation.source_repository !== 'ElevenID/marty-ui'
@@ -205,6 +209,8 @@ export function selectPublicAssets(inventory, reconciliation = [], blogAssetMani
       current.sha = change.current_blob;
       current.bytes = change.current_bytes;
     }
+    // A later receipt must not conceal an invalid intermediate identity.
+    validateAssets(selected);
   }
   return validateAssets(selected);
 }
