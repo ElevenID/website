@@ -8,6 +8,7 @@
 		"refresh": "Actualiser"
 	},
 	"common": {
+		"language": "Langue",
 		"loading": "Chargement...",
 		"status": "Statut",
 		"active": "Actif",

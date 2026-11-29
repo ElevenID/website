@@ -8,6 +8,7 @@
 		"refresh": "Actualizar"
 	},
 	"common": {
+		"language": "Idioma",
 		"loading": "Cargando...",
 		"status": "Estado",
 		"active": "Activo",

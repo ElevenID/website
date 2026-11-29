@@ -27,6 +27,7 @@
     "done": "Klaar"
   },
   "common": {
+    "language": "Taal",
     "yes": "Ja",
     "no": "Nee",
     "ok": "OK",

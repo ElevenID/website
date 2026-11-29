@@ -12,7 +12,7 @@ const languages = [
 ];
 
 function LanguageSwitcher({ variant = 'standard', sx = {}, compact = false }) {
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation('common');
   const selectedLanguage = (i18n.resolvedLanguage || i18n.language || 'en').split('-')[0];
 
   const handleLanguageChange = (event) => {
@@ -31,6 +31,7 @@ function LanguageSwitcher({ variant = 'standard', sx = {}, compact = false }) {
         value={selectedLanguage}
         onChange={handleLanguageChange}
         displayEmpty
+        inputProps={{ 'aria-label': t('common.language', 'Language') }}
         renderValue={compact ? (value) => String(value).toUpperCase() : undefined}
         startAdornment={
           <Box sx={{ display: 'flex', alignItems: 'center', mr: compact ? 0.5 : 1 }}>

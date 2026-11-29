@@ -19,6 +19,7 @@ import {
   Box,
   Typography,
   Button,
+  ButtonBase,
   Card,
   CardContent,
   CardActionArea,
@@ -342,16 +343,28 @@ function StandardsArchitectureSection({ t, expandedLayer, onToggleLayer }) {
             elevation={expandedLayer === idx ? 3 : 1}
             sx={{ mb: 1, borderRadius: 2, overflow: 'hidden', transition: 'all 0.2s ease' }}
           >
-            <Box
+            <ButtonBase
+              type="button"
+              disableRipple
+              aria-expanded={expandedLayer === idx}
+              aria-controls={`standards-layer-${idx}-details`}
               onClick={() => onToggleLayer(expandedLayer === idx ? null : idx)}
               sx={{
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
+                width: '100%',
+                font: 'inherit',
+                textAlign: 'left',
                 px: 3,
                 py: 2,
                 cursor: 'pointer',
                 '&:hover': { bgcolor: 'grey.100' },
+                '&.Mui-focusVisible': {
+                  outline: '2px solid',
+                  outlineColor: 'primary.main',
+                  outlineOffset: '-2px',
+                },
               }}
             >
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
@@ -359,8 +372,8 @@ function StandardsArchitectureSection({ t, expandedLayer, onToggleLayer }) {
                 <Typography variant="subtitle1" fontWeight={700}>{layer.name}</Typography>
               </Box>
               {expandedLayer === idx ? <ExpandLessIcon /> : <ExpandMoreIcon />}
-            </Box>
-            <Collapse in={expandedLayer === idx}>
+            </ButtonBase>
+            <Collapse id={`standards-layer-${idx}-details`} in={expandedLayer === idx}>
               <Box sx={{ px: 3, pb: 2 }}>
                 <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
                   {layer.description}
