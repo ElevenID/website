@@ -58,9 +58,9 @@
       "path": "ui/src/components/LandingPageContent.jsx",
       "source_original_blob": "a8c8d3a0ee9ff0ba140b3b91ee14b4d179bd02bc",
       "previous_extracted_blob": "3743eed341a3dc5c09b65cb725d082abe79a7e81",
-      "current_blob": "53ea5970ed9da96560ecf30703c08e46b8190a7d",
-      "current_bytes": 82489,
-      "change": "Keep the existing standards layer disclosure state and layout while using native keyboard-operable buttons with expanded state, panel ownership and visible focus."
+      "current_blob": "88bacf770e8c54045df5cb882dc0736cb297d5a2",
+      "current_bytes": 83468,
+      "change": "Keep the existing standards layer disclosure state and layout while using native keyboard-operable buttons with expanded state, panel ownership and visible focus; retain each homepage card as one link by replacing its nested button-style CTA with a noninteractive label."
     },
     {
       "path": "ui/src/components/common/LanguageSwitcher.jsx",
