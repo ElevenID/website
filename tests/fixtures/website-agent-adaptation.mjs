@@ -11,6 +11,9 @@ export const gitBlob = (bytes) => createHash('sha1')
 export const accessibilityWebsiteAdaptation = JSON.parse(readFileSync(
   new URL('contracts/website-accessibility-adaptation.json', root), 'utf8',
 ));
+export const homepageAlignmentWebsiteAdaptation = JSON.parse(readFileSync(
+  new URL('contracts/website-homepage-alignment-adaptation.json', root), 'utf8',
+));
 
 export function assertAccessibilityBytes(entry, { originalBlob, previousBlob }, bytes) {
   assert.equal(entry.source_original_blob, originalBlob, entry.path);
@@ -23,9 +26,19 @@ export function assertAccessibilityBytes(entry, { originalBlob, previousBlob }, 
 function assertAccessibilityWebsiteAdaptation(path, prior) {
   const entry = accessibilityWebsiteAdaptation.adapted_files.find((item) => item.path === path);
   if (!entry) return false;
+  const successor = homepageAlignmentWebsiteAdaptation.adapted_files.find((item) => item.path === path);
   const file = new URL(path, root);
   assert.ok(lstatSync(file).isFile() && !lstatSync(file).isSymbolicLink(), path);
-  assertAccessibilityBytes(entry, prior, readFileSync(file));
+  const bytes = readFileSync(file);
+  if (successor) {
+    assert.equal(successor.source_original_blob, entry.source_original_blob, path);
+    assert.equal(successor.previous_extracted_blob, entry.current_blob, path);
+    assert.ok(successor.change.length > 0, path);
+    assert.equal(bytes.length, successor.current_bytes, path);
+    assert.equal(gitBlob(bytes), successor.current_blob, path);
+  } else {
+    assertAccessibilityBytes(entry, prior, bytes);
+  }
   return true;
 }
 
