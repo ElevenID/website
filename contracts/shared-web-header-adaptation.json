@@ -5,8 +5,8 @@
   "canonical_source": {
     "repository": "ElevenID/marty-ui",
     "directory": "ui/src/shared/web-layout",
-    "revision": "c56d6a7f061fe37ae4752a978e69dc235933d0fbc3c1705d032ee011b0fa98a4",
-    "commit": "ec4277635a991e50eea10dd74f1328ce0a08b5db"
+    "revision": "21f7631b00d4c48de72a052b5aaa5e78b7984b1f40f009a595a1c9a0c6d3d6ea",
+    "commit": "c8345137df6e5bad4bf4bc1e0ee7c50874d249b2"
   },
   "adapted_files": [
     {
@@ -35,7 +35,7 @@
     },
     {
       "path": "ui/src/shared/web-layout/header.css",
-      "current_blob": "d6ef0dffd46fd3bb01b15651ae12d92714076358",
+      "current_blob": "f88048cc0975b0df4ca533a33175c975eb3cc01c",
       "bytes": 1157,
       "change": "Consume the identical canonical source snapshot with no network or runtime dependency."
     },
@@ -47,7 +47,7 @@
     },
     {
       "path": "ui/src/shared/web-layout/source.json",
-      "current_blob": "79c1eb8ccbcbe9795bd70ba6b8f0d4b62d3818ce",
+      "current_blob": "885bd3044239f57d1863ff323abc834c0c20e0c5",
       "bytes": 670,
       "change": "Consume the identical canonical source snapshot with no network or runtime dependency."
     },
