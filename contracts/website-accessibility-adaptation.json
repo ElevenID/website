@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "purpose": "post-extraction-adaptation-record",
+  "source_repository": "ElevenID/marty-ui",
+  "immutable_source_commit": "df6ec6c4bfee803d89c54e9333297f29f378cee3",
+  "extends": "contracts/website-agent-protocol-adaptation.json",
+  "previous_website_source": "fc6bdc6b3e319efce7e2fa5002a5b600b1a8a77b",
+  "adapted_files": [
+    {
+      "path": "ui/public/locales/de/common.json",
+      "source_original_blob": "9dd9cd4d95758889b5211736be80256d9e429f56",
+      "previous_extracted_blob": "97138321a4bae69883668771ac78d6192b786ff0",
+      "current_blob": "506ef19dd40e961bbe18ef3f32a70adddab31ad8",
+      "current_bytes": 1396,
+      "change": "Add the common.language accessible-name translation for the existing language selector."
+    },
+    {
+      "path": "ui/public/locales/en/common.json",
+      "source_original_blob": "7d95018c5d8dc339f075e1f61615343fd39580ec",
+      "previous_extracted_blob": "19d53a773d951fa0571e2e0ad1bc79011f74bf24",
+      "current_blob": "2bcf1ba93a2e00f310e9af813fb3482b1e5acb8f",
+      "current_bytes": 7780,
+      "change": "Add the common.language accessible-name translation for the existing language selector."
+    },
+    {
+      "path": "ui/public/locales/es/common.json",
+      "source_original_blob": "d84250c0726a1a2846e7efd24a9a790a213b1053",
+      "previous_extracted_blob": "8d1ceb83419fd50c95fccf18c8007b5c98203d8b",
+      "current_blob": "4696ae4542ca59942e5dc7ad982876bacc145a17",
+      "current_bytes": 1307,
+      "change": "Add the common.language accessible-name translation for the existing language selector."
+    },
+    {
+      "path": "ui/public/locales/fr/common.json",
+      "source_original_blob": "62ed4a96d3fa991ee32eaad4c2e7de61f8f3d92e",
+      "previous_extracted_blob": "c621af7ac51494dcb3215cf31f27c322efbf8c11",
+      "current_blob": "33a5578582985b28569f95874f45fa58d95ee2ef",
+      "current_bytes": 1298,
+      "change": "Add the common.language accessible-name translation for the existing language selector."
+    },
+    {
+      "path": "ui/public/locales/ja/common.json",
+      "source_original_blob": "b5af927ce0f7e41973b7980b755ec1b4c471060d",
+      "previous_extracted_blob": "ea14365c884a769a6352eef7bddcfeb10704411b",
+      "current_blob": "a26c7261a0aa5edc62d989c124bd16db648229f5",
+      "current_bytes": 1364,
+      "change": "Add the common.language accessible-name translation for the existing language selector."
+    },
+    {
+      "path": "ui/public/locales/nl/common.json",
+      "source_original_blob": "df626d414d186d384bc7c48bd4b683f6e336631d",
+      "previous_extracted_blob": "3b633e6dfc23fd13cb6972d61a388dccdc6c1601",
+      "current_blob": "b481beaa152147dda617d5d372c98ed186bd69af",
+      "current_bytes": 6563,
+      "change": "Add the common.language accessible-name translation for the existing language selector."
+    },
+    {
+      "path": "ui/src/components/LandingPageContent.jsx",
+      "source_original_blob": "a8c8d3a0ee9ff0ba140b3b91ee14b4d179bd02bc",
+      "previous_extracted_blob": "3743eed341a3dc5c09b65cb725d082abe79a7e81",
+      "current_blob": "88bacf770e8c54045df5cb882dc0736cb297d5a2",
+      "current_bytes": 83468,
+      "change": "Keep the existing standards layer disclosure state and layout while using native keyboard-operable buttons with expanded state, panel ownership and visible focus; retain each homepage card as one link by replacing its nested button-style CTA with a noninteractive label."
+    },
+    {
+      "path": "ui/src/components/common/LanguageSwitcher.jsx",
+      "source_original_blob": "b56114fe8c5d530d127daba4823fe7168677cbb1",
+      "previous_extracted_blob": "b56114fe8c5d530d127daba4823fe7168677cbb1",
+      "current_blob": "d5f44d904cc4fc4fde7f1c8abfc1517c030eff99",
+      "current_bytes": 2130,
+      "change": "Give the existing language selector a localized accessible name without changing its visible value or selection behavior."
+    }
+  ]
+}

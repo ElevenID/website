@@ -9,10 +9,20 @@ import PublicFooter from '../../ui/src/components/layouts/PublicFooter.jsx';
 import LanguageSwitcher from '../../ui/src/components/common/LanguageSwitcher.jsx';
 import WebSectionUnavailable from '../../ui/src/components/WebSectionUnavailable.jsx';
 import { Section, SectionHeading } from '../../ui/src/components/landing/LandingSection.jsx';
+import enCommon from '../../ui/public/locales/en/common.json';
+import deCommon from '../../ui/public/locales/de/common.json';
+import jaCommon from '../../ui/public/locales/ja/common.json';
+import esCommon from '../../ui/public/locales/es/common.json';
+import frCommon from '../../ui/public/locales/fr/common.json';
+import nlCommon from '../../ui/public/locales/nl/common.json';
 
 // Independent cases with real MUI, React Router and a local i18next instance.
 // No application test helpers, network backend, jest-dom, or user-event setup.
 const theme = createTheme();
+const languageResources = {
+  en: { common: enCommon }, de: { common: deCommon }, ja: { common: jaCommon },
+  es: { common: esCommon }, fr: { common: frCommon }, nl: { common: nlCommon },
+};
 function CurrentRoute() {
   const { pathname } = useLocation();
   return <output data-testid="shared-route">{pathname}</output>;
@@ -29,9 +39,8 @@ async function languageInstance(lng) {
     fallbackLng: 'en',
     supportedLngs: ['en', 'de', 'ja', 'es', 'fr', 'nl'],
     nonExplicitSupportedLngs: true,
-    resources: Object.fromEntries(['en', 'de', 'ja', 'es', 'fr', 'nl'].map(
-      (language) => [language, { translation: { ready: 'ready' } }],
-    )),
+    ns: ['common'], defaultNS: 'common',
+    resources: languageResources,
     react: { useSuspense: false },
     interpolation: { escapeValue: false },
   });
@@ -128,14 +137,20 @@ describe('shared website components', () => {
   it('normalizes a regional language to the compact supported language label', async () => {
     const i18n = await languageInstance('de-DE');
     renderShared(<I18nextProvider i18n={i18n}><LanguageSwitcher compact /></I18nextProvider>);
-    expect(screen.getByRole('combobox').textContent).toBe('DE');
+    expect(screen.getByRole('combobox', { name: 'Sprache' }).textContent).toBe('DE');
     expect(screen.getByTestId('language-switcher').getAttribute('data-compact')).toBe('true');
+  });
+
+  it('names the full language selector without changing its visible value', async () => {
+    const i18n = await languageInstance('en');
+    renderShared(<I18nextProvider i18n={i18n}><LanguageSwitcher /></I18nextProvider>);
+    expect(screen.getByRole('combobox', { name: 'Language' }).textContent).toBe('English');
   });
 
   it('offers the six supported languages and changes the actual i18next language', async () => {
     const i18n = await languageInstance('en-US');
     renderShared(<I18nextProvider i18n={i18n}><LanguageSwitcher compact /></I18nextProvider>);
-    const control = screen.getByRole('combobox');
+    const control = screen.getByRole('combobox', { name: 'Language' });
     control.focus();
     fireEvent.keyDown(control, { key: 'ArrowDown' });
     await screen.findByRole('listbox');
@@ -145,7 +160,7 @@ describe('shared website components', () => {
     fireEvent.click(screen.getByRole('option', { name: '日本語' }));
     await waitFor(() => {
       expect(i18n.resolvedLanguage).toBe('ja');
-      expect(screen.getByRole('combobox').textContent).toBe('JA');
+      expect(screen.getByRole('combobox', { name: '言語' }).textContent).toBe('JA');
     });
   });
 });

@@ -7,6 +7,7 @@ import {
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import {
   gitBlobHash, importPinnedAssets, selectPublicAssets, validateAssets, verifyPublicAssets,
 } from '../../scripts/lib/public-asset-integrity.mjs';
@@ -311,6 +312,94 @@ test('website summary adaptation permits only llms.txt among runtime discovery r
     assert.throws(() => selectPublicAssets(input, [], undefined,
       websiteAdaptation({ adapted_files: [{ ...entry, path }] })), /limited to reviewed/);
   }
+});
+
+function currentPublicAssetInputs() {
+  const read = (name) => JSON.parse(readFileSync(new URL('../../' + name, import.meta.url), 'utf8'));
+  return [
+    read('docs/input-inventory/asset-inventory.json'),
+    read('docs/input-inventory/source-reconciliation.json').public_changes,
+    read('contracts/blog-social-assets-v1.0.json'),
+    [
+      read('contracts/website-agent-protocol-adaptation.json'),
+      read('contracts/website-accessibility-adaptation.json'),
+    ],
+  ];
+}
+
+test('ordered website receipts select the six current locale assets without rewriting history', () => {
+  const inputs = currentPublicAssetInputs();
+  const before = JSON.stringify(inputs);
+  const throughAgent = selectPublicAssets(...inputs.slice(0, 3), inputs[3][0]);
+  const selected = selectPublicAssets(...inputs);
+  const publicChanges = inputs[3][1].adapted_files.filter((entry) => entry.path.startsWith('ui/public/'));
+  assert.deepEqual(publicChanges.map((entry) => entry.path).sort(),
+    ['de', 'en', 'es', 'fr', 'ja', 'nl'].map((locale) => 'ui/public/locales/' + locale + '/common.json'));
+  assert.equal(selected.length, 46);
+  for (const asset of selected) {
+    const latest = publicChanges.find((entry) => entry.path === 'ui/public/' + asset.path);
+    assert.deepEqual(asset, latest
+      ? { path: asset.path, sha: latest.current_blob, bytes: latest.current_bytes }
+      : throughAgent.find((entry) => entry.path === asset.path), asset.path);
+  }
+  assert.equal(JSON.stringify(inputs), before);
+});
+
+test('website receipt chains reject skipped, reversed, repeated and invalid intermediate history', () => {
+  const inputs = currentPublicAssetInputs();
+  const [agent, accessibility] = inputs[3];
+  const select = (receipts) => selectPublicAssets(...inputs.slice(0, 3), receipts);
+  for (const receipts of [
+    [accessibility], [accessibility, agent], [agent, accessibility, accessibility],
+  ]) assert.throws(() => select(receipts), /does not continue the selected asset/);
+  const localePath = 'ui/public/locales/en/common.json';
+  for (const field of ['source_original_blob', 'previous_extracted_blob']) {
+    const receipts = structuredClone(inputs[3]);
+    receipts[1].adapted_files.find((entry) => entry.path === localePath)[field] = '0'.repeat(40);
+    assert.throws(() => select(receipts), /does not continue the selected asset/);
+  }
+  for (const [field, value, error] of [
+    ['current_blob', 'invalid', /Invalid blob identity/],
+    ['current_bytes', -1, /Invalid asset size/],
+  ]) {
+    const receipts = structuredClone(inputs[3]);
+    receipts[0].adapted_files.find((entry) => entry.path === localePath)[field] = value;
+    if (field === 'current_blob') {
+      receipts[1].adapted_files.find((entry) => entry.path === localePath).previous_extracted_blob = value;
+    }
+    assert.throws(() => select(receipts), error);
+  }
+});
+
+test('an adapted locale still rejects valid JSON tampered at the same byte length', (t) => {
+  const asset = selectPublicAssets(...currentPublicAssetInputs())
+    .find((entry) => entry.path === 'locales/en/common.json');
+  const original = readFileSync(new URL('../../ui/public/' + asset.path, import.meta.url));
+  const publicRoot = mkdtempSync(path.join(os.tmpdir(), 'website adapted locale '));
+  t.after(() => rmSync(publicRoot, { recursive: true, force: true }));
+  const filename = path.join(publicRoot, asset.path);
+  mkdirSync(path.dirname(filename), { recursive: true });
+  writeFileSync(filename, original);
+  assert.deepEqual(verifyPublicAssets(publicRoot, [asset]), {
+    selected: 1, passed: 1, failed: 0, errors: [],
+  });
+  const altered = Buffer.from(original.toString('utf8').replace(
+    /("language":\s*")Language(")/, '$1Languagf$2',
+  ));
+  assert.equal(altered.length, original.length);
+  assert.equal(JSON.parse(altered).common.language, 'Languagf');
+  writeFileSync(filename, altered);
+  assert.deepEqual(verifyPublicAssets(publicRoot, [asset]), {
+    selected: 1, passed: 0, failed: 1,
+    errors: ['Asset identity mismatch: locales/en/common.json'],
+  });
+});
+
+test('actual production asset CLI verifies all 46 current resources', () => {
+  const result = JSON.parse(execFileSync(process.execPath, [
+    fileURLToPath(new URL('../../scripts/verify-public-assets.mjs', import.meta.url)),
+  ], { encoding: 'utf8', timeout: 15000, maxBuffer: 64 * 1024, stdio: ['ignore', 'pipe', 'pipe'] }));
+  assert.deepEqual(result, { selected: 46, passed: 46, failed: 0, errors: [] });
 });
 
 test('large asset contract remains exactly pinned to eight original blobs', () => {

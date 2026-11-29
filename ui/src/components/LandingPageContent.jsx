@@ -19,6 +19,7 @@ import {
   Box,
   Typography,
   Button,
+  ButtonBase,
   Card,
   CardContent,
   CardActionArea,
@@ -342,16 +343,28 @@ function StandardsArchitectureSection({ t, expandedLayer, onToggleLayer }) {
             elevation={expandedLayer === idx ? 3 : 1}
             sx={{ mb: 1, borderRadius: 2, overflow: 'hidden', transition: 'all 0.2s ease' }}
           >
-            <Box
+            <ButtonBase
+              type="button"
+              disableRipple
+              aria-expanded={expandedLayer === idx}
+              aria-controls={`standards-layer-${idx}-details`}
               onClick={() => onToggleLayer(expandedLayer === idx ? null : idx)}
               sx={{
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
+                width: '100%',
+                font: 'inherit',
+                textAlign: 'left',
                 px: 3,
                 py: 2,
                 cursor: 'pointer',
                 '&:hover': { bgcolor: 'grey.100' },
+                '&.Mui-focusVisible': {
+                  outline: '2px solid',
+                  outlineColor: 'primary.main',
+                  outlineOffset: '-2px',
+                },
               }}
             >
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
@@ -359,8 +372,8 @@ function StandardsArchitectureSection({ t, expandedLayer, onToggleLayer }) {
                 <Typography variant="subtitle1" fontWeight={700}>{layer.name}</Typography>
               </Box>
               {expandedLayer === idx ? <ExpandLessIcon /> : <ExpandMoreIcon />}
-            </Box>
-            <Collapse in={expandedLayer === idx}>
+            </ButtonBase>
+            <Collapse id={`standards-layer-${idx}-details`} in={expandedLayer === idx}>
               <Box sx={{ px: 3, pb: 2 }}>
                 <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
                   {layer.description}
@@ -1028,16 +1041,19 @@ function LandingPageContent({ isLoading = false }) {
                       <Chip key={detail} label={detail} size="small" />
                     ))}
                   </Box>
-                  <Button
-                    variant="text"
+                  <Box
                     component="span"
-                    endIcon={<ArrowForwardIcon />}
-                    sx={{ mt: 'auto', alignSelf: 'flex-start', px: 0, fontWeight: 700 }}
+                    sx={{
+                      typography: 'button', display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                      gap: 1, minWidth: 64, py: '6px', px: 0, borderRadius: 1, color: 'primary.main',
+                      mt: 'auto', alignSelf: 'flex-start', fontWeight: 700,
+                    }}
                   >
                     {destination.id === 'verify-credentials' && !SHOW_PUBLIC_CTA
                       ? 'Explore Verification'
                       : destination.cta}
-                  </Button>
+                    <ArrowForwardIcon fontSize="small" sx={{ mr: -0.5 }} />
+                  </Box>
                 </CardContent>
               </CardActionArea>
             </Card>
@@ -1442,9 +1458,17 @@ function LandingPageContent({ isLoading = false }) {
                         <Chip key={signal} label={signal} size="small" />
                       ))}
                     </Box>
-                    <Button variant="text" component="span" endIcon={<ArrowForwardIcon />} sx={{ px: 0, mt: 'auto', alignSelf: 'flex-start' }}>
+                    <Box
+                      component="span"
+                      sx={{
+                        typography: 'button', display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                        gap: 1, minWidth: 64, py: '6px', px: 0, borderRadius: 1, color: 'primary.main',
+                        mt: 'auto', alignSelf: 'flex-start',
+                      }}
+                    >
                       {playbook.cta}
-                    </Button>
+                      <ArrowForwardIcon fontSize="small" sx={{ mr: -0.5 }} />
+                    </Box>
                   </CardContent>
                 </CardActionArea>
               </Card>
@@ -1498,15 +1522,19 @@ function LandingPageContent({ isLoading = false }) {
                     <Typography variant="body2" color="text.secondary" sx={{ mb: 3, flexGrow: 1 }}>
                       {t(`audienceRouting.${path.id}.description`, path.description)}
                     </Typography>
-                    <Button
-                      variant="outlined"
+                    <Box
                       component="span"
-                      color={path.color}
-                      endIcon={<ArrowForwardIcon />}
-                      sx={{ width: { xs: '100%', sm: 'auto' } }}
+                      sx={{
+                        typography: 'button', display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                        gap: 1, minWidth: 64, padding: '5px 15px', boxSizing: 'border-box', borderRadius: 1,
+                        color: `${path.color}.main`, border: '1px solid',
+                        borderColor: theme.alpha((theme.vars || theme).palette[path.color].main, 0.5),
+                        width: { xs: '100%', sm: 'auto' },
+                      }}
                     >
                       {t(`audienceRouting.${path.id}.cta`, path.cta)}
-                    </Button>
+                      <ArrowForwardIcon fontSize="small" sx={{ mr: -0.5 }} />
+                    </Box>
                   </CardContent>
                 </CardActionArea>
               </Card>
