@@ -117,3 +117,21 @@ it('keeps all eleven homepage cards as single keyboard links and retains inner-l
   expect(fetch).not.toHaveBeenCalled();
 });
 
+
+it('centers the homepage section lead-ins using MUI Typography alignment', async () => {
+  await act(async () => {
+    render(<ThemeProvider theme={theme}><I18nextProvider i18n={i18n}>
+      <MemoryRouter initialEntries={['/']}><LandingPageContent /><CurrentRoute /></MemoryRouter>
+    </I18nextProvider></ThemeProvider>);
+  });
+
+  for (const label of [
+    'Define what trust means in your workflow.',
+    "So what breaks in today&apos;s identity systems?",
+    "Here's how we fix it.",
+  ]) {
+    const text = screen.getByText(label);
+    expect(text.tagName).toBe('P');
+    expect(getComputedStyle(text).textAlign).toBe('center');
+  }
+});
