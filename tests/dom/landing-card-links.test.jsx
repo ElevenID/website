@@ -132,6 +132,7 @@ it('centers the homepage section lead-ins using MUI Typography alignment', async
   ]) {
     const text = screen.getByText(label);
     expect(text.tagName).toBe('P');
-    expect(getComputedStyle(text).textAlign).toBe('center');
+    // MUI exposes Typography alignment through its CSS variable; JSDOM does not resolve var() in text-align.
+    expect(text.style.getPropertyValue('--Typography-textAlign')).toBe('center');
   }
 });
