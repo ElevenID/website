@@ -31,6 +31,8 @@ function assertAccessibilityWebsiteAdaptation(path, prior) {
   assert.ok(lstatSync(file).isFile() && !lstatSync(file).isSymbolicLink(), path);
   const bytes = readFileSync(file);
   if (successor) {
+    assert.equal(entry.source_original_blob, prior.originalBlob, path);
+    assert.equal(entry.previous_extracted_blob, prior.previousBlob, path);
     assert.equal(successor.source_original_blob, entry.source_original_blob, path);
     assert.equal(successor.previous_extracted_blob, entry.current_blob, path);
     assert.ok(successor.change.length > 0, path);
