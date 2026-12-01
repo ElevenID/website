@@ -26,9 +26,22 @@ jobs:
           node-version: '24.22.1'
       # This source checkout is ONLY a temporary migration test input. The
       # existing Website contracts job and normal builds remain website-only.
+      - name: Resolve the historical migration source repository
+        id: source_repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_REPOSITORY_ID: '1140864197'
+        shell: bash
+        run: |
+          set -euo pipefail
+          repository="$(gh api "repositories/$SOURCE_REPOSITORY_ID" |
+            jq -er --argjson id "$SOURCE_REPOSITORY_ID" '
+              select(.id == $id and (.full_name == "ElevenID/marty-ui" or .full_name == "ElevenID/application")) | .full_name
+            ')"
+          printf 'name=%s\n' "$repository" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          repository: ElevenID/marty-ui
+          repository: ${{ steps.source_repository.outputs.name }}
           ref: df6ec6c4bfee803d89c54e9333297f29f378cee3
           path: .migration-source
           sparse-checkout: ui/public
