@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "purpose": "post-extraction-adaptation-record",
+  "source_repository": "ElevenID/website",
+  "immutable_source_commit": "df6ec6c4bfee803d89c54e9333297f29f378cee3",
+  "extends": "contracts/website-accessibility-adaptation.json",
+  "previous_website_source": "7ad130572632efb33bb21a7c716d2613795a1f77",
+  "adapted_files": [
+    {
+      "path": "ui/src/components/LandingPageContent.jsx",
+      "source_original_blob": "a8c8d3a0ee9ff0ba140b3b91ee14b4d179bd02bc",
+      "previous_extracted_blob": "88bacf770e8c54045df5cb882dc0736cb297d5a2",
+      "current_blob": "482c327f571b262f4bf8d994d5d09a07028d7499",
+      "current_bytes": 83402,
+      "change": "Use the supported MUI Typography align prop for seven existing centered lead-ins; preserve the surrounding homepage layout and add computed-style regression coverage."
+    }
+  ]
+}
