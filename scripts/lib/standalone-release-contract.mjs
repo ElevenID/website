@@ -13,6 +13,7 @@ export const STANDALONE_WORKFLOW = '.github/workflows/production-website-release
 export const STANDALONE_IMAGE = 'ghcr.io/elevenid/website';
 export const STANDALONE_REF = 'refs/heads/main';
 export const STANDALONE_BASE_IMAGE = 'nginx:1.29.1-alpine@sha256:42a516af16b852e33b7682d5ef8acbd5d13fe08fecadc7ed98605ba5e3b26ab8';
+export const STANDALONE_UBUNTU_BASE_IMAGE = 'ghcr.io/elevenid/marty-ui-oss/ui-runtime-base@sha256:bc712587c44297c1420e65e71ca6c38d18a08cf850123323b1e7769658ef4aef';
 export const LEGACY_STANDALONE_INPUT_PATHS = Object.freeze([
   'package.json', 'package-lock.json', 'Dockerfile.website', 'contracts/web-surface-routes.json',
   'scripts/build-website-image.mjs', 'scripts/prerender-website.mjs', 'scripts/website-prerender-plan.mjs',
@@ -58,11 +59,12 @@ function routeIdentity(value) {
   digest(value.sha256, 'Route contract');
 }
 function contractVersion(schema) {
-  assert.ok(['marty.website-build-plan/v2', 'marty.website-build-plan/v3'].includes(schema), 'Unsupported standalone plan schema');
-  return schema === 'marty.website-build-plan/v3' ? 3 : 2;
+  const version = ['marty.website-build-plan/v2', 'marty.website-build-plan/v3', 'marty.website-build-plan/v5'].indexOf(schema);
+  assert.ok(version !== -1, 'Unsupported standalone plan schema');
+  return [2, 3, 5][version];
 }
 function validateInputs(inputSha256, output, routeContract, version) {
-  const inputs = version === 3 ? STANDALONE_INPUT_PATHS : LEGACY_STANDALONE_INPUT_PATHS;
+  const inputs = version !== 2 ? STANDALONE_INPUT_PATHS : LEGACY_STANDALONE_INPUT_PATHS;
   keys(inputSha256, inputs, 'Standalone source inputs');
   for (const filename of inputs) digest(inputSha256[filename], filename);
   keys(output, ['directory', 'inventory_sha256', 'file_count', 'total_bytes'], 'Standalone output');
@@ -77,16 +79,16 @@ function validateInputs(inputSha256, output, routeContract, version) {
 
 export function createStandaloneBuildPlan({ sourceSha, inputSha256, output, routeContract, version = 3 }) {
   sha(sourceSha);
-  assert.ok(version === 2 || version === 3, 'Unsupported standalone plan version');
+  assert.ok([2, 3, 5].includes(version), 'Unsupported standalone plan version');
   validateInputs(inputSha256, output, routeContract, version);
   return {
     schema: `marty.website-build-plan/v${version}`, repository: STANDALONE_REPOSITORY,
     source_sha: sourceSha, revision: sourceSha, production_pages: 'public', commerce_extension: null,
     workflow: STANDALONE_WORKFLOW, image: STANDALONE_IMAGE, platform: 'linux/amd64',
     dockerfile: 'Dockerfile.website', build_kind: 'prebuilt-static',
-    dependency_lock: version === 3 ? 'bun.lock' : 'package-lock.json',
-    ...(version === 3 ? { package_manager: STANDALONE_PACKAGE_MANAGER } : {}),
-    input_sha256: structuredClone(inputSha256), output: structuredClone(output), base_image: STANDALONE_BASE_IMAGE,
+    dependency_lock: version !== 2 ? 'bun.lock' : 'package-lock.json',
+    ...(version !== 2 ? { package_manager: STANDALONE_PACKAGE_MANAGER } : {}),
+    input_sha256: structuredClone(inputSha256), output: structuredClone(output), base_image: version === 5 ? STANDALONE_UBUNTU_BASE_IMAGE : STANDALONE_BASE_IMAGE,
     route_contract: structuredClone(routeContract),
     build_args: { WEBSITE_SOURCE_SHA: sourceSha, WEBSITE_REVISION: sourceSha,
       WEBSITE_ROUTE_CONTRACT_SHA256: routeContract.sha256 },
@@ -95,7 +97,7 @@ export function createStandaloneBuildPlan({ sourceSha, inputSha256, output, rout
 
 export function validateStandaloneBuildPlan(value) {
   const version = contractVersion(value?.schema);
-  keys(value, version === 3 ? [...PLAN_FIELDS, 'package_manager'] : PLAN_FIELDS, 'Standalone build plan');
+  keys(value, version !== 2 ? [...PLAN_FIELDS, 'package_manager'] : PLAN_FIELDS, 'Standalone build plan');
   assert.deepEqual(value, createStandaloneBuildPlan({ sourceSha: value.source_sha,
     inputSha256: value.input_sha256, output: value.output, routeContract: value.route_contract, version }),
   'Standalone build identity differs');
@@ -105,7 +107,7 @@ export function validateStandaloneBuildPlan(value) {
 export function standaloneImageMetadata(buildPlan) {
   const plan = validateStandaloneBuildPlan(buildPlan);
   return {
-    schema: `marty.website-image/v${contractVersion(plan.schema)}`, audience: 'production', surface: 'website',
+    schema: plan.schema === 'marty.website-build-plan/v2' ? 'marty.website-image/v2' : 'marty.website-image/v3', audience: 'production', surface: 'website',
     repository: STANDALONE_REPOSITORY, source_sha: plan.source_sha, revision: plan.revision,
     production_pages: 'public', route_contract: structuredClone(plan.route_contract), commerce_extension: null,
   };
@@ -173,12 +175,14 @@ export function standalonePlanFromQualification(options) {
     'Qualified image platform differs from the standalone release contract');
   const inputSha256 = Object.fromEntries(STANDALONE_INPUT_PATHS.map((filename) => [filename, hash(sourceBytes(root, filename))]));
   assert.equal(sourceBytes(root, 'Dockerfile.website').toString('utf8').split(/\r?\n/)[0],
-    'FROM ' + STANDALONE_BASE_IMAGE, 'Pinned website base differs from the release contract');
+    'FROM ' + STANDALONE_UBUNTU_BASE_IMAGE, 'Pinned website base differs from the release contract');
+  assert.equal(evidence.results['image-build'].base_image, STANDALONE_UBUNTU_BASE_IMAGE,
+    'Qualified image base differs from the standalone release contract');
   const metadata = JSON.parse(sourceBytes(root, 'ui/dist-website/marty-website-release.json').toString('utf8'));
   const plan = createStandaloneBuildPlan({ sourceSha: options.sourceSha, inputSha256,
     output: { directory: 'ui/dist-website', inventory_sha256: evidence.output.sha256,
       file_count: evidence.output.file_count, total_bytes: evidence.output.total_bytes },
-    routeContract: metadata.route_contract });
+    routeContract: metadata.route_contract, version: 5 });
   assert.deepEqual(metadata, standaloneImageMetadata(plan), 'Qualified image metadata differs from release plan');
   assertWebsiteSource(options);
   return plan;
