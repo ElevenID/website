@@ -2,13 +2,13 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { execFile } from 'node:child_process';
 import {
-  existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync,
+  existsSync, lstatSync, mkdirSync, readFileSync, realpathSync,
   renameSync, rmSync, writeFileSync,
 } from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import { chromium } from '@playwright/test';
 import { JSDOM } from 'jsdom';
 import { websiteBuildSelection, websiteReleaseMetadata } from '../ui/scripts/web-surface-build-contract.mjs';
 import { assertWebsiteRouteCanonical, createWebsitePrerenderPlan } from './website-prerender-plan.mjs';
@@ -110,7 +110,6 @@ await new Promise((resolve, reject) => {
 });
 const origin = 'http://127.0.0.1:' + server.address().port;
 const chrome = process.env.CHROME_PATH || '/usr/bin/google-chrome';
-const chromeVersion = (await execute(chrome, ['--version'], { timeout: 10000 })).stdout.trim();
 const loopbackAssetOrigin = /https?:\/\/(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?(?=\/(?:_website\/[^/]+\/)?assets\/)/gi;
 const canonicalPages = new Map();
 const pageReceipts = [];
@@ -141,26 +140,30 @@ function xmlEscape(value) {
     .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
 }
 
-async function renderRoute(route) {
-  const profile = mkdtempSync(path.join(os.tmpdir(), 'elevenid-website-prerender-'));
+async function renderRoute(browser, route) {
+  const context = await browser.newContext({ viewport: { width: 800, height: 600 } });
   const missStart = misses.length;
   const requestStart = requests.length;
+  let dom;
   try {
-    const args = [
-      '--headless', '--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage',
-      '--disable-background-networking', '--disable-component-update', '--disable-extensions',
-      '--no-first-run', '--disable-background-timer-throttling', '--run-all-compositor-stages-before-draw',
-      '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
-      '--user-data-dir=' + profile, '--dump-dom', '--virtual-time-budget=45000', '--timeout=60000',
-      origin + route,
-    ];
-    let stdout;
+    const page = await context.newPage();
+    const deadline = Date.now() + 60000;
+    await page.goto(origin + route, { waitUntil: 'domcontentloaded', timeout: 60000 });
+    // Capture only after the actual page has signaled readiness or a browser error.
+    // A fixed virtual-time snapshot can expire while resources or React are still settling.
+    let readinessFailure;
     try {
-      stdout = (await execute(chrome, args, { timeout: 70000, maxBuffer: 32 * 1024 * 1024 })).stdout;
+      const readyOrError = await page.waitForFunction(() => {
+        const html = document.documentElement;
+        return html.getAttribute('data-website-rendered') === 'true'
+          || html.hasAttribute('data-website-error');
+      }, undefined, { timeout: Math.max(1, deadline - Date.now()), polling: 50 });
+      await readyOrError.dispose();
     } catch (error) {
-      throw new Error('Chrome failed to prerender ' + route + ': ' + String(error.stderr || error.message).slice(-5000));
+      if (error.name !== 'TimeoutError') throw error;
+      readinessFailure = error;
     }
-    const dom = new JSDOM(stdout);
+    dom = new JSDOM(await page.content());
     const document = dom.window.document;
     const htmlElement = document.documentElement;
     assert.ok(htmlElement, 'Chrome returned no document for ' + route);
@@ -172,10 +175,10 @@ async function renderRoute(route) {
       const appReady = htmlElement.classList.contains('app-ready');
       const rootText = document.querySelector('#root')?.textContent?.trim().slice(0, 400) || '';
       const routeMisses = misses.slice(missStart);
-      assert.equal(readiness, 'true', 'Website readiness was not observed on ' + route
+      throw new Error('Website readiness was not observed on ' + route
         + '; appReady=' + appReady + '; appLoading=' + loading
         + '; rootText=' + JSON.stringify(rootText)
-        + '; missingResources=' + JSON.stringify(routeMisses));
+        + '; missingResources=' + JSON.stringify(routeMisses), { cause: readinessFailure });
     }
     assert.ok(['signal', 'app-ready-fallback'].includes(readinessSource), 'Unexpected readiness source on ' + route + ': ' + readinessSource);
     readinessCounts[readinessSource] += 1;
@@ -249,14 +252,28 @@ async function renderRoute(route) {
       same_origin_requests: requests.length - requestStart,
     });
     console.log(JSON.stringify({ prerendered: route, title, canonical: canonicalUrl.href }));
-    dom.window.close();
   } finally {
-    rmSync(profile, { recursive: true, force: true });
+    dom?.window.close();
+    await context.close();
   }
 }
 
+let browser;
 try {
-  for (const route of routes) await renderRoute(route);
+  assert.ok(path.isAbsolute(chrome), 'CHROME_PATH must be absolute');
+  const chromeVersion = (await execute(chrome, ['--version'], { timeout: 10000 })).stdout.trim();
+  browser = await chromium.launch({
+    executablePath: chrome,
+    headless: true,
+    timeout: 20000,
+    args: [
+      '--disable-gpu', '--disable-dev-shm-usage', '--disable-background-networking',
+      '--disable-component-update', '--disable-extensions', '--no-first-run',
+      '--disable-background-timer-throttling', '--run-all-compositor-stages-before-draw',
+      '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
+    ],
+  });
+  for (const route of routes) await renderRoute(browser, route);
 
   const priority = {
     '/': '1.0', '/product': '0.9', '/solutions': '0.9', '/developers': '0.9',
@@ -319,6 +336,10 @@ try {
   writeQualificationReceipt({ root: repositoryRoot, ...selection, stage: 'prerender', result });
   console.log(JSON.stringify(result));
 } finally {
-  server.closeAllConnections();
-  await new Promise((resolve) => server.close(resolve));
+  try {
+    await browser?.close();
+  } finally {
+    server.closeAllConnections();
+    await new Promise((resolve) => server.close(resolve));
+  }
 }
