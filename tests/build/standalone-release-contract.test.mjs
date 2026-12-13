@@ -7,7 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import {
-  STANDALONE_INPUT_PATHS, canonicalReleaseJson, createStandaloneBuildPlan, createStandaloneRelease,
+  STANDALONE_INPUT_PATHS, STANDALONE_UBUNTU_BASE_IMAGE, canonicalReleaseJson, createStandaloneBuildPlan, createStandaloneRelease,
   releasePlanDigest, standaloneImageMetadata, standalonePlanFromQualification,
   validateStandaloneBuildPlan, validateStandaloneRelease,
 } from '../../scripts/lib/standalone-release-contract.mjs';
@@ -18,6 +18,16 @@ const repository = fileURLToPath(new URL('../../', import.meta.url));
 const fixture = JSON.parse(readFileSync(new URL('../../contracts/fixtures/standalone-website-release-v2.json', import.meta.url), 'utf8'));
 const release = fixture.release;
 const bunFixture = JSON.parse(readFileSync(new URL('../../contracts/fixtures/standalone-website-release-v3.json', import.meta.url), 'utf8'));
+test('the current public plan pins Ubuntu without admitting it under v3', () => {
+  const oldPlan = bunFixture.release.build_plan;
+  const plan = createStandaloneBuildPlan({ sourceSha: oldPlan.source_sha, inputSha256: oldPlan.input_sha256,
+    output: oldPlan.output, routeContract: oldPlan.route_contract, version: 5 });
+  assert.equal(plan.schema, 'marty.website-build-plan/v5');
+  assert.deepEqual(validateStandaloneBuildPlan(plan), plan);
+  assert.throws(() => validateStandaloneBuildPlan({ ...plan, base_image: oldPlan.base_image }));
+  assert.throws(() => validateStandaloneBuildPlan({ ...oldPlan, base_image: plan.base_image }));
+});
+
 const LOCAL_IMAGE = 'sha256:' + 'c'.repeat(64);
 const hash = (bytes) => 'sha256:' + createHash('sha256').update(bytes).digest('hex');
 
@@ -157,7 +167,7 @@ function qualifiedFixture(t, { platform = 'linux/amd64', symlink = false, omitSt
       canonical_count: 1, sitemap_count: 1, readiness: { signal: 1, 'app-ready-fallback': 0, timeout: 0 } },
     'output-verification': { ...identity, qualified: 'website-production-prerender-verification', routes: 1,
       canonical_urls: 1, unique_titles: 1, public_assets: 1 },
-    'image-build': { ...image, qualified: 'website-static-container-build', platform,
+    'image-build': { ...image, qualified: 'website-static-container-build', platform, base_image: STANDALONE_UBUNTU_BASE_IMAGE,
       route_contract_sha256: metadata.route_contract.sha256, registry_published: false },
     nginx: { ...image, qualified: 'production-website-image', route_count: 1, resource_checks: 1, denied_route_checks: 1 },
   };
@@ -193,7 +203,7 @@ test('a tracked source symlink cannot enter the release plan', (t) => {
   assert.throws(() => standalonePlanFromQualification(qualifiedFixture(t, { symlink: true })), /symlinks/);
 });
 
-test('unsigned qualification cannot be accepted as a v2 release receipt', (t) => {
+test('unsigned qualification cannot be accepted as a release receipt', (t) => {
   const options = qualifiedFixture(t);
   standalonePlanFromQualification(options);
   const evidence = JSON.parse(readFileSync(path.join(options.root, '.qualification/website-qualification.json'), 'utf8'));

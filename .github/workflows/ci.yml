@@ -17,7 +17,7 @@ concurrency:
 jobs:
   route-contract:
     name: Website contracts
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:
       # Pins are copied from the source CI recorded in extraction-provenance.json.
