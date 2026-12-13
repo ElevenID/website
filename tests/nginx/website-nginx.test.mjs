@@ -7,18 +7,17 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, before, describe, test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
+import { STANDALONE_UBUNTU_BASE_IMAGE } from '../../scripts/lib/standalone-release-contract.mjs';
 import { renderWebsiteNginx } from '../../ui/scripts/render-website-nginx.mjs';
 import { WEB_SURFACE_ROUTES } from '../../ui/scripts/web-surface-contract.mjs';
 import { fixtureSourceSha, putFixtureFile, writeWebsiteFixture } from '../fixtures/website-release-fixture.mjs';
 
-// The AWS qualification and CI use the same official Linux amd64 image.
-const image = 'nginx@sha256:785835ea65db4bba6f021acc0f3be91b0fef76a53fe41f8588c6698d2aed0606';
 let root;
 let container;
 let containerName;
 let port;
-function docker(args, allowFailure = false) {
-  const result = spawnSync(process.env.DOCKER || 'docker', args, { encoding: 'utf8', timeout: 30000 });
+function docker(args, allowFailure = false, timeout = 30000) {
+  const result = spawnSync(process.env.DOCKER || 'docker', args, { encoding: 'utf8', timeout });
   if (!allowFailure) {
     if (result.error) throw result.error;
     assert.equal(result.status, 0, `docker ${args[0]} failed: ${result.stderr || result.stdout}`);
@@ -89,10 +88,10 @@ http {
       [path.join(config, 'headers.conf'), '/etc/nginx/marty-website-headers.conf'],
     ].flatMap(([source, target]) => ['--mount', `type=bind,source=${source},target=${target},readonly`]);
     containerName = `website-policy-${randomUUID()}`;
-    container = docker(['run', '--detach', '--rm', '--pull', 'never', '--read-only', '--network', 'bridge',
+    container = docker(['run', '--detach', '--rm', '--pull', 'missing', '--platform', 'linux/amd64', '--read-only', '--network', 'bridge',
       '--publish', '127.0.0.1::80', '--tmpfs', '/tmp:rw,noexec,nosuid,size=16m',
       '--security-opt', 'no-new-privileges:true', '--name', containerName,
-      ...mounts, '--entrypoint', 'nginx', image, '-c', '/etc/nginx/nginx.conf', '-g', 'daemon off;']);
+      ...mounts, '--entrypoint', 'nginx', STANDALONE_UBUNTU_BASE_IMAGE, '-c', '/etc/nginx/nginx.conf', '-g', 'daemon off;'], false, 120000);
     const binding = docker(['port', container, '80/tcp']);
     assert.match(binding, /^127\.0\.0\.1:\d+$/, 'fixture must only listen on loopback');
     port = Number(binding.split(':')[1]);
@@ -107,7 +106,7 @@ http {
       await delay(100);
     }
     throw new Error(`Nginx fixture did not become ready: ${failure?.message}; ${docker(['logs', container], true)}`);
-  }, { timeout: 60000 });
+  }, { timeout: 150000 });
 
   after(async () => {
     try {
