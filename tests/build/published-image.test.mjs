@@ -56,6 +56,20 @@ for (const mediaType of [OCI, DOCKER]) {
   });
 }
 
+test('binds a containerd-backed Docker image by its exact single-platform manifest ID', () => {
+  const input = fixture();
+  input.qualifiedImageId = input.descriptor.digest;
+  input.qualifiedInspection[0].Id = input.descriptor.digest;
+  input.pulledInspection[0].Id = input.descriptor.digest;
+  assert.equal(verifyPublishedImage(input).registryManifestDigest, input.qualifiedImageId);
+
+  const unrelated = 'sha256:' + 'f'.repeat(64);
+  input.qualifiedImageId = unrelated;
+  input.qualifiedInspection[0].Id = unrelated;
+  input.pulledInspection[0].Id = unrelated;
+  assert.throws(() => verifyPublishedImage(input), /manifest and config differ/);
+});
+
 test('uses original manifest bytes rather than a parsed or canonical representation', () => {
   const original = fixture();
   const reserialized = Buffer.from(JSON.stringify(JSON.parse(original.manifestBytes)));
@@ -115,7 +129,7 @@ for (const [name, mutate, error] of [
   ['artifact empty config', (m) => { m.config.mediaType = 'application/vnd.oci.empty.v1+json'; }, /unsupported media type/],
   ['plugin config', (m) => { m.config.mediaType = 'application/vnd.docker.plugin.v1+json'; }, /unsupported media type/],
   ['mixed config format', (m) => { m.config.mediaType = 'application/vnd.docker.container.image.v1+json'; }, /unsupported media type/],
-  ['different config identity', (m) => { m.config.digest = 'sha256:' + 'f'.repeat(64); }, /config differs/],
+  ['different config identity', (m) => { m.config.digest = 'sha256:' + 'f'.repeat(64); }, /manifest and config differ/],
   ['unbounded config', (m) => { m.config.size = 4 * 1024 * 1024 + 1; }, /size bounds/],
   ['external config URL', (m) => { m.config.urls = ['https://example.invalid/config']; }, /unsupported fields/],
   ['missing config digest', (m) => { delete m.config.digest; }, /missing required fields/],

@@ -27,6 +27,7 @@ test('image builder requires exact production identity and never publishes to a 
   assert.match(builder, /'image', 'inspect'/);
   assert.match(builder, /registry_published: false/);
   assert.doesNotMatch(builder, /'push'|docker push/);
+  assert.match(builder, /pages === 'public' \? \['--provenance=false', '--sbom=false'\] : \[\]/);
 });
 
 test('production image health probe compares the actual newline returned by Nginx', () => {
