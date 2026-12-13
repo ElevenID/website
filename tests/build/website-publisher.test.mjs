@@ -112,7 +112,7 @@ test('publishes the already qualified image, fetches raw immutable bytes, pulls 
   const result = publishQualifiedWebsite(f);
   const tag = `ghcr.io/elevenid/website:${f.sourceSha}-1234567890-2`;
   assert.deepEqual(f.calls.map(({ binary, args }) => [path.basename(binary), ...args]), [
-    ['docker', 'image', 'inspect', ID], ['docker', 'tag', ID, tag], ['docker', 'push', tag],
+    ['docker', 'image', 'inspect', ID], ['docker', 'tag', ID, tag], ['docker', 'push', '--platform', 'linux/amd64', tag],
     ['oras', 'manifest', 'fetch', '--descriptor', '--registry-config', f.env.DOCKER_CONFIG + '/config.json', tag],
     ['oras', 'manifest', 'fetch', '--output', '-', '--registry-config', f.env.DOCKER_CONFIG + '/config.json', f.imageReference],
     ['docker', 'pull', '--platform', 'linux/amd64', f.imageReference], ['docker', 'image', 'inspect', f.imageReference],

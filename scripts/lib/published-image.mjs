@@ -152,14 +152,15 @@ function manifestBinding({ descriptor: published, manifestBytes, qualifiedImageI
   assert.equal(manifestBytes.length, published.size, 'Registry manifest byte size differs from its descriptor');
   const registryManifestDigest = 'sha256:' + createHash('sha256').update(manifestBytes).digest('hex');
   assert.equal(registryManifestDigest, published.digest, 'Registry manifest digest differs from its raw bytes');
-  assert.notEqual(registryManifestDigest, qualifiedImageId, 'Local image ID is not the registry manifest digest');
   const manifest = parseManifest(manifestBytes);
   fields(manifest, ['schemaVersion', 'mediaType', 'config', 'layers'], ['annotations'], 'Registry manifest');
   assert.equal(manifest.schemaVersion, 2, 'Registry manifest requires schema version 2');
   assert.equal(manifest.mediaType, published.mediaType, 'Registry manifest media type differs from its descriptor');
   const types = IMAGE_TYPES.get(manifest.mediaType);
   descriptor(manifest.config, new Set([types.config]), MAX_CONFIG_BYTES, 'Registry image config');
-  assert.equal(manifest.config.digest, qualifiedImageId, 'Registry config differs from the qualified local image ID');
+  // Docker can identify an image by config digest or by manifest digest.
+  assert.ok(qualifiedImageId === manifest.config.digest || qualifiedImageId === registryManifestDigest,
+    'Registry manifest and config differ from the qualified local image ID');
   assert.ok(Array.isArray(manifest.layers) && manifest.layers.length > 0 && manifest.layers.length <= MAX_LAYERS,
     'Registry manifest exceeds layer count bounds');
   let totalBytes = manifest.config.size;
@@ -206,8 +207,8 @@ function inspectedImage(value, qualifiedImageId, layerCount, label) {
  * must inspect the local ID before publication and pull/inspect imageReference
  * by digest, using the trusted daemon's verification of config and layer bytes.
  * Only registryManifestDigest from this complete result belongs in the release.
- * Local config IDs and uncompressed RootFS IDs are deliberately separate from
- * the registry manifest's digest and compressed layer digests.
+ * The qualified local ID binds the single-platform manifest directly or its
+ * config, depending on the daemon's image store. RootFS layer IDs are uncompressed.
  */
 export function verifyPublishedImage({ qualifiedInspection, pulledInspection, ...options }) {
   const { registryManifestDigest, imageReference, layerCount } = manifestBinding(options);

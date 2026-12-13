@@ -54,6 +54,8 @@ try {
 
   execFileSync(docker, [
     'build', '--pull', '--platform', 'linux/amd64', '--file', path.join(context, 'Dockerfile'),
+    // The public publisher attests the verified registry digest after qualification.
+    ...(pages === 'public' ? ['--provenance=false', '--sbom=false'] : []),
     '--tag', image,
     '--build-arg', 'WEBSITE_SOURCE_SHA=' + sourceSha,
     '--build-arg', 'WEBSITE_REVISION=' + revision,

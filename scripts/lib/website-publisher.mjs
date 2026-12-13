@@ -139,7 +139,7 @@ export function publishQualifiedWebsite({ root, outputDirectory, oras, env = pro
 
   const tag = `${STANDALONE_IMAGE}:${context.sourceSha}-${context.runId}-${context.runAttempt}`;
   run('docker', ['tag', evidence.local_image_id, tag]);
-  run('docker', ['push', tag], { timeout: 600000 });
+  run('docker', ['push', '--platform', 'linux/amd64', tag], { timeout: 600000 });
   const registry = ['--registry-config', path.join(dockerConfig, 'config.json')];
   const descriptor = json(run(oras, ['manifest', 'fetch', '--descriptor', ...registry, tag], { maxBuffer: MAX_JSON }));
   assert.ok(typeof descriptor.digest === 'string' && descriptor.digest.length === 71 && DIGEST.test(descriptor.digest),
