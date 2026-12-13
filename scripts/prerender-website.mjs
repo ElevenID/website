@@ -43,8 +43,6 @@ const instrumentation = [
 ].join('\n');
 assert.ok(shell.includes('</head>'), 'Website shell has no head closing tag');
 const browserShell = shell.replace('</head>', instrumentation + '\n</head>');
-const misses = [];
-const requests = [];
 const mimeTypes = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
@@ -55,7 +53,7 @@ const mimeTypes = {
   '.gif': 'image/gif', '.map': 'application/json; charset=utf-8',
 };
 
-const server = createServer((request, response) => {
+function servePrerenderRequest(request, response, { misses, requests }) {
   try {
     if (!['GET', 'HEAD'].includes(request.method)) {
       response.writeHead(405).end();
@@ -102,13 +100,7 @@ const server = createServer((request, response) => {
   } catch {
     response.writeHead(400).end();
   }
-});
-
-await new Promise((resolve, reject) => {
-  server.once('error', reject);
-  server.listen(0, '127.0.0.1', resolve);
-});
-const origin = 'http://127.0.0.1:' + server.address().port;
+}
 const chrome = process.env.CHROME_PATH || '/usr/bin/google-chrome';
 const loopbackAssetOrigin = /https?:\/\/(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?(?=\/(?:_website\/[^/]+\/)?assets\/)/gi;
 const canonicalPages = new Map();
@@ -140,7 +132,7 @@ function xmlEscape(value) {
     .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
 }
 
-async function renderRoute(browser, route) {
+async function renderRoute(browser, route, origin, { misses, requests }) {
   const context = await browser.newContext({ viewport: { width: 800, height: 600 } });
   const missStart = misses.length;
   const requestStart = requests.length;
@@ -258,6 +250,24 @@ async function renderRoute(browser, route) {
   }
 }
 
+async function renderWorker(browser, nextRoute) {
+  const activity = { misses: [], requests: [] };
+  const server = createServer((request, response) => servePrerenderRequest(request, response, activity));
+  await new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', resolve);
+  });
+  try {
+    const origin = 'http://127.0.0.1:' + server.address().port;
+    for (let route = nextRoute(); route !== undefined; route = nextRoute()) {
+      await renderRoute(browser, route, origin, activity);
+    }
+  } finally {
+    server.closeAllConnections();
+    await new Promise((resolve) => server.close(resolve));
+  }
+}
+
 let browser;
 try {
   assert.ok(path.isAbsolute(chrome), 'CHROME_PATH must be absolute');
@@ -273,7 +283,22 @@ try {
       '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
     ],
   });
-  for (const route of routes) await renderRoute(browser, route);
+  assert.equal(new Set(routes.map(outputForRoute)).size, routes.length,
+    'Prerender routes must map to distinct output files');
+  let next = 0;
+  let stopped = false;
+  const nextRoute = () => (stopped ? undefined : routes[next++]);
+  // Distinct loopback origins keep resource evidence isolated between workers.
+  const results = await Promise.allSettled(Array.from({ length: 2 }, async () => {
+    try {
+      await renderWorker(browser, nextRoute);
+    } catch (error) {
+      stopped = true;
+      throw error;
+    }
+  }));
+  const failure = results.find((result) => result.status === 'rejected');
+  if (failure) throw failure.reason;
 
   const priority = {
     '/': '1.0', '/product': '0.9', '/solutions': '0.9', '/developers': '0.9',
@@ -336,10 +361,5 @@ try {
   writeQualificationReceipt({ root: repositoryRoot, ...selection, stage: 'prerender', result });
   console.log(JSON.stringify(result));
 } finally {
-  try {
-    await browser?.close();
-  } finally {
-    server.closeAllConnections();
-    await new Promise((resolve) => server.close(resolve));
-  }
+  await browser?.close();
 }
