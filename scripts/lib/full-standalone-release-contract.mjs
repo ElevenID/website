@@ -7,7 +7,7 @@ import path from 'node:path';
 import { assertWebsiteSource, finalizeQualificationEvidence } from './qualification-evidence.mjs';
 import { parseBunLock, verifyPackageManager } from './package-manager.mjs';
 import {
-  STANDALONE_BASE_IMAGE, STANDALONE_INPUT_PATHS, STANDALONE_PACKAGE_MANAGER,
+  STANDALONE_BASE_IMAGE, STANDALONE_INPUT_PATHS, STANDALONE_PACKAGE_MANAGER, STANDALONE_UBUNTU_BASE_IMAGE,
   STANDALONE_REPOSITORY, canonicalReleaseJson,
 } from './standalone-release-contract.mjs';
 
@@ -50,7 +50,8 @@ function digest(value, label) {
 }
 const hash = (bytes) => 'sha256:' + createHash('sha256').update(bytes).digest('hex');
 
-export function createFullStandaloneBuildPlan({ sourceSha, commerceSha, inputSha256, output, routeContract }) {
+export function createFullStandaloneBuildPlan({ sourceSha, commerceSha, inputSha256, output, routeContract, version = 4 }) {
+  assert.ok([4, 6].includes(version), 'Unsupported full standalone plan version');
   sha(sourceSha, 'Website');
   sha(commerceSha, 'Private producer');
   keys(inputSha256, FULL_STANDALONE_INPUT_PATHS, 'Full standalone source inputs');
@@ -67,13 +68,13 @@ export function createFullStandaloneBuildPlan({ sourceSha, commerceSha, inputSha
   digest(routeContract.sha256, 'Route contract');
   const revision = `${sourceSha}-${commerceSha}`;
   return {
-    schema: 'marty.website-build-plan/v4', repository: STANDALONE_REPOSITORY,
+    schema: 'marty.website-build-plan/v' + version, repository: STANDALONE_REPOSITORY,
     source_sha: sourceSha, revision, production_pages: 'full',
     commerce_extension: { repository: FULL_STANDALONE_REPOSITORY, source_sha: commerceSha },
     workflow: FULL_STANDALONE_WORKFLOW, image: FULL_STANDALONE_IMAGE, platform: 'linux/amd64',
     dockerfile: 'Dockerfile.website.full', build_kind: 'prebuilt-static',
     dependency_lock: 'bun.lock', package_manager: STANDALONE_PACKAGE_MANAGER,
-    input_sha256: structuredClone(inputSha256), output: structuredClone(output), base_image: STANDALONE_BASE_IMAGE,
+    input_sha256: structuredClone(inputSha256), output: structuredClone(output), base_image: version === 6 ? STANDALONE_UBUNTU_BASE_IMAGE : STANDALONE_BASE_IMAGE,
     route_contract: structuredClone(routeContract),
     build_args: { WEBSITE_SOURCE_SHA: sourceSha, WEBSITE_REVISION: revision,
       WEBSITE_ROUTE_CONTRACT_SHA256: routeContract.sha256, COMMERCE_SOURCE_SHA: commerceSha },
@@ -82,10 +83,13 @@ export function createFullStandaloneBuildPlan({ sourceSha, commerceSha, inputSha
 
 export function validateFullStandaloneBuildPlan(value) {
   keys(value, PLAN_FIELDS, 'Full standalone build plan');
+  assert.ok(['marty.website-build-plan/v4', 'marty.website-build-plan/v6'].includes(value.schema),
+    'Unsupported full standalone plan schema');
   keys(value.commerce_extension, ['repository', 'source_sha'], 'Private source identity');
   assert.deepEqual(value, createFullStandaloneBuildPlan({ sourceSha: value.source_sha,
     commerceSha: value.commerce_extension.source_sha, inputSha256: value.input_sha256,
-    output: value.output, routeContract: value.route_contract }), 'Full standalone build identity differs');
+    output: value.output, routeContract: value.route_contract,
+    version: value.schema === 'marty.website-build-plan/v6' ? 6 : 4 }), 'Full standalone build identity differs');
   return value;
 }
 
@@ -137,7 +141,7 @@ export function createFullStandaloneRelease({ buildPlan, imageMetadata, registry
   validateFullStandaloneBuildPlan(buildPlan);
   assert.deepEqual(imageMetadata, fullStandaloneImageMetadata(buildPlan), 'Full standalone image metadata differs');
   return {
-    schema: 'marty.website-release/v4', source_sha: buildPlan.source_sha, revision: buildPlan.revision,
+    schema: buildPlan.schema.replace('build-plan', 'release'), source_sha: buildPlan.source_sha, revision: buildPlan.revision,
     production_pages: 'full', commerce_extension: structuredClone(buildPlan.commerce_extension),
     producer: fullStandaloneProducer({ commerceSha: buildPlan.commerce_extension.source_sha, runId, runAttempt }),
     image: { uri: FULL_STANDALONE_IMAGE, digest: digest(registryManifestDigest, 'Registry manifest'), platform: 'linux/amd64' },
@@ -182,11 +186,13 @@ export function fullStandalonePlanFromQualification(options) {
   assert.equal(evidence.results['image-build'].platform, 'linux/amd64', 'Qualified image platform differs');
   const inputSha256 = Object.fromEntries(FULL_STANDALONE_INPUT_PATHS.map((filename) => [filename, hash(sourceBytes(root, filename))]));
   assert.equal(sourceBytes(root, 'Dockerfile.website.full').toString('utf8').split(/\r?\n/)[0],
-    'FROM ' + STANDALONE_BASE_IMAGE, 'Pinned full website base differs');
+    'FROM ' + STANDALONE_UBUNTU_BASE_IMAGE, 'Pinned full website base differs');
+  assert.equal(evidence.results['image-build'].base_image, STANDALONE_UBUNTU_BASE_IMAGE,
+    'Qualified image base differs from the full standalone release contract');
   const metadata = JSON.parse(sourceBytes(root, 'ui/dist-website/marty-website-release.json'));
   const plan = createFullStandaloneBuildPlan({ sourceSha: options.sourceSha, commerceSha: options.commerceSha, inputSha256,
     output: { directory: 'ui/dist-website', inventory_sha256: evidence.output.sha256,
-      file_count: evidence.output.file_count, total_bytes: evidence.output.total_bytes }, routeContract: metadata.route_contract });
+      file_count: evidence.output.file_count, total_bytes: evidence.output.total_bytes }, routeContract: metadata.route_contract, version: 6 });
   assert.deepEqual(metadata, fullStandaloneImageMetadata(plan), 'Qualified full image metadata differs from release plan');
   assertWebsiteSource(options);
   return plan;

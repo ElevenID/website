@@ -9,7 +9,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { websiteBuildSelection, websiteReleaseMetadata } from '../ui/scripts/web-surface-build-contract.mjs';
 import { renderWebsiteNginx } from '../ui/scripts/render-website-nginx.mjs';
-import { STANDALONE_BASE_IMAGE, STANDALONE_UBUNTU_BASE_IMAGE } from './lib/standalone-release-contract.mjs';
+import { STANDALONE_UBUNTU_BASE_IMAGE } from './lib/standalone-release-contract.mjs';
 import { assertWebsiteSource, writeQualificationReceipt } from './lib/qualification-evidence.mjs';
 
 const root = realpathSync(fileURLToPath(new URL('../', import.meta.url)));
@@ -42,10 +42,9 @@ function copyTreeNoSymlinks(source, destination) {
 }
 
 try {
-  const baseImage = pages === 'full' ? STANDALONE_BASE_IMAGE : STANDALONE_UBUNTU_BASE_IMAGE;
   const dockerfile = path.join(root, pages === 'full' ? 'Dockerfile.website.full' : 'Dockerfile.website');
-  assert.equal(readFileSync(dockerfile, 'utf8').split(/\r?\n/)[0], 'FROM ' + baseImage,
-    'Website image must use its pinned runtime');
+  assert.equal(readFileSync(dockerfile, 'utf8').split(/\r?\n/)[0], 'FROM ' + STANDALONE_UBUNTU_BASE_IMAGE,
+    'Website image must use the pinned Ubuntu runtime');
   copyFileSync(dockerfile, path.join(context, 'Dockerfile'));
   copyFileSync(path.join(root, 'ui/nginx.website.conf'), path.join(context, 'nginx.website.conf'));
   copyFileSync(path.join(root, 'ui/nginx.website.headers.conf'), path.join(context, 'nginx.website.headers.conf'));
@@ -90,7 +89,7 @@ try {
     revision,
     platform: 'linux/amd64',
     route_contract_sha256: routeContractSha,
-    base_image: baseImage,
+    base_image: STANDALONE_UBUNTU_BASE_IMAGE,
     registry_published: false,
   };
   writeQualificationReceipt({ root, ...selection, stage: 'image-build', result });
