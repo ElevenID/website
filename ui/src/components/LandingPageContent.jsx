@@ -319,8 +319,7 @@ function StandardsArchitectureSection({ t, expandedLayer, onToggleLayer }) {
         {t('landingPage.standards.title', 'Standards-Based Architecture')}
       </SectionHeading>
       <Typography
-        variant="h6"
-        textAlign="center"
+        variant="h6" align="center"
         sx={{
           mb: 4,
           fontWeight: 700,
@@ -398,7 +397,7 @@ function StandardsArchitectureSection({ t, expandedLayer, onToggleLayer }) {
         <StandardsStackDiagram interactive={false} />
       </Paper>
 
-      <Typography variant="body2" color="text.secondary" textAlign="center" sx={{ mt: 3, maxWidth: 700, mx: 'auto' }}>
+      <Typography variant="body2" color="text.secondary" align="center" sx={{ mt: 3, maxWidth: 700, mx: 'auto' }}>
         {t(
           'landingPage.standards.description',
           "These layers let ElevenID LLC interoperate across governments, wallets, and enterprises without custom integrations."
@@ -1071,7 +1070,7 @@ function LandingPageContent({ isLoading = false }) {
           borderRadius: 0,
         }}
       >
-        <Typography variant="subtitle2" fontWeight={700} textAlign="center" sx={{ mb: 2 }}>
+        <Typography variant="subtitle2" fontWeight={700} align="center" sx={{ mb: 2 }}>
           {t('landingPage.ecosystemSignals.title', ECOSYSTEM_SIGNALS.title)}
         </Typography>
         <Grid container spacing={2}>
@@ -1109,8 +1108,7 @@ function LandingPageContent({ isLoading = false }) {
         <Typography
           variant="body1"
           color="text.secondary"
-          fontStyle="italic"
-          textAlign="center"
+          fontStyle="italic" align="center"
           sx={{ mb: 3 }}
         >
           Define what trust means in your workflow.
@@ -1217,8 +1215,7 @@ function LandingPageContent({ isLoading = false }) {
         <Typography
           variant="body1"
           color="text.secondary"
-          fontStyle="italic"
-          textAlign="center"
+          fontStyle="italic" align="center"
           sx={{ mb: 3 }}
         >
           So what breaks in today&apos;s identity systems?
@@ -1266,8 +1263,7 @@ function LandingPageContent({ isLoading = false }) {
         <Typography
           variant="body1"
           color="text.secondary"
-          fontStyle="italic"
-          textAlign="center"
+          fontStyle="italic" align="center"
           sx={{ mb: 3 }}
         >
           Here&apos;s how we fix it.
@@ -1689,7 +1685,7 @@ function LandingPageContent({ isLoading = false }) {
           borderColor: 'grey.200'
         }}
       >
-        <Typography variant="subtitle1" fontWeight={700} textAlign="center" sx={{ mb: 2 }}>
+        <Typography variant="subtitle1" fontWeight={700} align="center" sx={{ mb: 2 }}>
           {t('proofStrip.title', PROOF_STRIP.title)}
         </Typography>
         <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 1.5 }}>

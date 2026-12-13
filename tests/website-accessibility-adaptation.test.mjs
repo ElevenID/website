@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { lstatSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import {
-  accessibilityWebsiteAdaptation, assertAccessibilityBytes,
+  agentWebsiteAdaptation, accessibilityWebsiteAdaptation, homepageAlignmentWebsiteAdaptation,
+  assertAccessibilityBytes, assertAgentWebsiteAdaptation,
 } from './fixtures/website-agent-adaptation.mjs';
 
 const root = new URL('../', import.meta.url);
@@ -35,10 +36,21 @@ test('accessibility repairs continue exact source history for eight reviewed fil
   assert.equal(record.extends, 'contracts/website-agent-protocol-adaptation.json');
   assert.equal(record.previous_website_source, 'fc6bdc6b3e319efce7e2fa5002a5b600b1a8a77b');
   assert.deepEqual(record.adapted_files.map((entry) => entry.path).sort(), expectedPaths);
+  assert.equal(homepageAlignmentWebsiteAdaptation.schema_version, 1);
+  assert.equal(homepageAlignmentWebsiteAdaptation.purpose, 'post-extraction-adaptation-record');
+  assert.equal(homepageAlignmentWebsiteAdaptation.extends, 'contracts/website-accessibility-adaptation.json');
+  assert.equal(homepageAlignmentWebsiteAdaptation.previous_website_source, '7ad130572632efb33bb21a7c716d2613795a1f77');
+  assert.deepEqual(homepageAlignmentWebsiteAdaptation.adapted_files.map((entry) => entry.path), [
+    'ui/src/components/LandingPageContent.jsx',
+  ]);
   for (const entry of record.adapted_files) {
     const file = new URL(entry.path, root);
     assert.ok(lstatSync(file).isFile() && !lstatSync(file).isSymbolicLink(), entry.path);
-    assertAccessibilityBytes(entry, priorIdentity(entry.path), readFileSync(file));
+    const agentEntry = agentWebsiteAdaptation.adapted_files.find((item) => item.path === entry.path);
+    assertAgentWebsiteAdaptation(entry.path, agentEntry ? {
+      originalBlob: agentEntry.source_original_blob,
+      previousBlob: agentEntry.previous_extracted_blob,
+    } : priorIdentity(entry.path));
   }
 });
 
@@ -52,11 +64,11 @@ test('an unrecorded same-size source change is rejected', () => {
 });
 
 test('a mismatched predecessor cannot bypass the accessibility continuation', () => {
-  const entry = accessibilityWebsiteAdaptation.adapted_files.find(
+  const entry = homepageAlignmentWebsiteAdaptation.adapted_files.find(
     (item) => item.path === 'ui/src/components/LandingPageContent.jsx',
   );
   const bytes = readFileSync(new URL(entry.path, root));
   assert.throws(() => assertAccessibilityBytes(entry, {
-    ...priorIdentity(entry.path), previousBlob: '0'.repeat(40),
+    originalBlob: entry.source_original_blob, previousBlob: '0'.repeat(40),
   }, bytes));
 });
