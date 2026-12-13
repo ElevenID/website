@@ -13,7 +13,7 @@ import {
   appendPublicationOutputs, publisherContext, publishQualifiedWebsite, requirePublicationOutput,
 } from '../../scripts/lib/website-publisher.mjs';
 import { prepareQualificationEvidence, writeQualificationReceipt } from '../../scripts/lib/qualification-evidence.mjs';
-import { STANDALONE_INPUT_PATHS, validateStandaloneRelease } from '../../scripts/lib/standalone-release-contract.mjs';
+import { STANDALONE_INPUT_PATHS, STANDALONE_UBUNTU_BASE_IMAGE, validateStandaloneRelease } from '../../scripts/lib/standalone-release-contract.mjs';
 import { websiteReleaseMetadata } from '../../ui/scripts/web-surface-build-contract.mjs';
 
 const repository = fileURLToPath(new URL('../../', import.meta.url));
@@ -70,7 +70,7 @@ function fixture(t, { omitStage, beforeCommand } = {}) {
       canonical_count: 1, sitemap_count: 1, readiness: { signal: 1, 'app-ready-fallback': 0, timeout: 0 } },
     'output-verification': { ...identity, qualified: 'website-production-prerender-verification', routes: 1,
       canonical_urls: 1, unique_titles: 1, public_assets: 1 },
-    'image-build': { ...image, qualified: 'website-static-container-build', platform: 'linux/amd64',
+    'image-build': { ...image, qualified: 'website-static-container-build', platform: 'linux/amd64', base_image: STANDALONE_UBUNTU_BASE_IMAGE,
       route_contract_sha256: metadata.route_contract.sha256, registry_published: false },
     nginx: { ...image, qualified: 'production-website-image', route_count: 1, resource_checks: 1, denied_route_checks: 1 },
   };
@@ -223,7 +223,7 @@ test('GitHub outputs reject external paths and digest line injection', (t) => {
   assert.equal(readFileSync(f.env.GITHUB_OUTPUT, 'utf8'), '');
 });
 
-test('read-only receipt CLI validates the real v2 contract and refuses tampering, symlinks and oversized files', (t) => {
+test('read-only receipt CLI validates the current Ubuntu contract and refuses tampering, symlinks and oversized files', (t) => {
   const f = fixture(t);
   publishQualifiedWebsite(f);
   const receipt = path.join(f.outputDirectory, 'website-release.json');

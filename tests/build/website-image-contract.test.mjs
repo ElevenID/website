@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { STANDALONE_UBUNTU_BASE_IMAGE } from '../../scripts/lib/standalone-release-contract.mjs';
 
 const dockerfile = readFileSync(new URL('../../Dockerfile.website', import.meta.url), 'utf8');
 const builder = readFileSync(new URL('../../scripts/build-website-image.mjs', import.meta.url), 'utf8');
@@ -8,12 +9,13 @@ const qualifier = readFileSync(new URL('../../scripts/qualify-website-nginx.mjs'
 const qualificationWorkflow = readFileSync(new URL('../../.github/workflows/standalone-qualification.yml', import.meta.url), 'utf8');
 
 test('website container uses a digest-pinned static Nginx base and explicit OCI identity', () => {
-  assert.match(dockerfile, /^FROM nginx:1\.29\.1-alpine@sha256:[a-f0-9]{64}/m);
+  const [base, ...steps] = dockerfile.split(/\r?\n/);
+  assert.equal(base, 'FROM ' + STANDALONE_UBUNTU_BASE_IMAGE);
   assert.match(dockerfile, /org\.opencontainers\.image\.source/);
   assert.match(dockerfile, /org\.opencontainers\.image\.revision/);
   assert.match(dockerfile, /com\.elevenid\.website\.route-contract-sha256/);
   assert.match(dockerfile, /COPY html\/ \/usr\/share\/nginx\/html\//);
-  assert.doesNotMatch(dockerfile, /marty-ui|marty-api-core|commerce-extension/i);
+  assert.doesNotMatch(steps.join('\n'), /marty-ui|marty-api-core|commerce-extension/i);
 });
 
 test('image builder requires exact production identity and never publishes to a registry', () => {
