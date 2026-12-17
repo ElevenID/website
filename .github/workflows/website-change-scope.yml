@@ -1,0 +1,29 @@
+name: Website change scope
+
+'on':
+  workflow_call:
+    outputs:
+      docs_only:
+        description: Exact checkout changed only regular documentation Markdown files
+        value: ${{ jobs.classify.outputs.docs_only }}
+
+permissions:
+  contents: read
+
+jobs:
+  classify:
+    name: Classify Website changes
+    runs-on: ubuntu-26.04
+    timeout-minutes: 3
+    outputs:
+      docs_only: ${{ steps.scope.outputs.docs_only }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+          sparse-checkout: scripts/classify-website-changes.py
+          sparse-checkout-cone-mode: false
+      - name: Check the exact source diff
+        id: scope
+        run: python3 scripts/classify-website-changes.py

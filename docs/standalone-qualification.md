@@ -1,5 +1,12 @@
 # Standalone website qualification
 
+Automatic pull request and main-push qualification runs the browser and image
+checks unless the exact source comparison contains only regular Markdown under
+`docs/` or the root `README.md`. GitHub's required Website contracts
+check still runs on documentation changes. Changes to qualification workflows,
+source, or extraction inventories and comparisons that cannot be verified keep
+the full checks. Manual dispatch always qualifies the selected candidate.
+
 The public website must build and serve from this repository alone. The `Website standalone qualification` workflow checks out the exact PR head (or selected main commit), installs the pinned website dependency graph, exercises development browser routes and the isolated application handoff, prerenders the complete public route plan, builds a local image and checks it through Nginx. Its runner never checks out `marty-ui`.
 
 The separate migration-provenance workflow compares selected assets with their original pinned source. It is an extraction audit, not a dependency of the standalone build.
