@@ -2,7 +2,11 @@
 
 ## Current continuation checkpoint
 
-Refreshed November 19, 2026 (America/Denver): standalone signed website publication and authenticated cross-owner composition are complete. Application source packaging and actual application/OIDC and isolated-host acceptance remain separate work. The historical milestones below retain their original source-specific evidence.
+The December 13 Ubuntu AMD64 publication and the earlier accepted cross-owner composition have separate evidence. Actual application/OIDC and isolated-host acceptance remain separate gates. The historical milestones below retain their original source-specific evidence.
+
+### Ubuntu AMD64 publication
+
+The [protected Website publisher run 49062432048, attempt 1](https://github.com/ElevenID/website/actions/runs/49062432048/attempts/1) published the signed v5 receipt from [Website #43](https://github.com/ElevenID/website/pull/43), source `a77703c6f901b86d0b5cbdc5bc23336f4c10603b`. Its original artifact `web-website-49062432048-1` has ID `16654985744`. The qualified Linux AMD64 image was published as `ghcr.io/elevenid/website@sha256:076ed648c568c39162a50733b8bb9314e4af76c0808a0ae49696438b1784804e`. Independent proof intake verified that publication. The accepted composition below remains pinned to its own earlier release.
 
 ### Accepted composition selection
 
@@ -16,7 +20,7 @@ These remain the accepted composition inputs. The composition records `runtime_t
 
 The inspected website `main` source is `79f7d60f737ead799ca33c5b91bc349c7e5df419`. It includes merged [PR #17](https://github.com/ElevenID/website/pull/17), which filters retired provider demos, and [PR #18](https://github.com/ElevenID/website/pull/18), which returns HTTP 410 for their retired permalinks. Its [main CI](https://github.com/ElevenID/website/actions/runs/44671843297), [standalone qualification](https://github.com/ElevenID/website/actions/runs/44671843247) and [protected-main publisher `44671855574/1`](https://github.com/ElevenID/website/actions/runs/44671855574/attempts/1) all completed successfully.
 
-GitHub reports the latest original artifact as `web-website-44671855574-1`, ID `14600337685`, with 22,756 archive bytes and SHA-256 `70905ab6fb9a0ffdb5147fe54f8aafee24f2f4a2a5838bffa5c411bc9927ef7e`. This refresh checked run and artifact metadata; it did not independently download or cryptographically reverify this newest archive. Its successful publication does not replace the older release pinned by the accepted composition.
+At that November checkpoint, GitHub reported the original artifact as `web-website-44671855574-1`, ID `14600337685`, with 22,756 archive bytes and SHA-256 `70905ab6fb9a0ffdb5147fe54f8aafee24f2f4a2a5838bffa5c411bc9927ef7e`. This refresh checked run and artifact metadata; it did not independently download or cryptographically reverify this newest archive. Its successful publication does not replace the older release pinned by the accepted composition.
 
 ## Historical milestone 16 acceptance
 
