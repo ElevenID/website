@@ -12,7 +12,7 @@ import { chromium } from '@playwright/test';
 import { JSDOM } from 'jsdom';
 import { websiteBuildSelection, websiteReleaseMetadata } from '../ui/scripts/web-surface-build-contract.mjs';
 import { assertWebsiteRouteCanonical, createWebsitePrerenderPlan } from './website-prerender-plan.mjs';
-import { installPrerenderReadiness } from './lib/prerender-readiness.mjs';
+import { captureReadyPrerender, installPrerenderReadiness } from './lib/prerender-readiness.mjs';
 import { assertWebsiteSource, writeQualificationReceipt } from './lib/qualification-evidence.mjs';
 
 const execute = promisify(execFile);
@@ -143,19 +143,23 @@ async function renderRoute(browser, route, origin, { misses, requests }) {
     await page.goto(origin + route, { waitUntil: 'domcontentloaded', timeout: 60000 });
     // Capture only after the actual page has signaled readiness or a browser error.
     // A fixed virtual-time snapshot can expire while resources or React are still settling.
+    const expectedCanonical = new URL(plan.canonicalPaths[route], SITE_ORIGIN).href;
     let readinessFailure;
+    let snapshot;
     try {
-      const readyOrError = await page.waitForFunction(() => {
-        const html = document.documentElement;
-        return html.getAttribute('data-website-rendered') === 'true'
-          || html.hasAttribute('data-website-error');
-      }, undefined, { timeout: Math.max(1, deadline - Date.now()), polling: 50 });
-      await readyOrError.dispose();
+      const readyOrError = await page.waitForFunction(captureReadyPrerender, expectedCanonical, {
+        timeout: Math.max(1, deadline - Date.now()), polling: 50,
+      });
+      try {
+        snapshot = await readyOrError.jsonValue();
+      } finally {
+        await readyOrError.dispose();
+      }
     } catch (error) {
       if (error.name !== 'TimeoutError') throw error;
       readinessFailure = error;
     }
-    dom = new JSDOM(await page.content());
+    dom = new JSDOM(snapshot ?? await page.content());
     const document = dom.window.document;
     const htmlElement = document.documentElement;
     assert.ok(htmlElement, 'Chrome returned no document for ' + route);
@@ -197,6 +201,10 @@ async function renderRoute(browser, route, origin, { misses, requests }) {
     const description = document.querySelector('meta[name="description"]')?.getAttribute('content')?.trim();
     const canonical = document.querySelector('link[rel="canonical"]')?.getAttribute('href');
     assertWebsiteRouteCanonical(plan, route, canonical);
+    if (readinessFailure) {
+      throw new Error('Website metadata did not settle before the prerender deadline on ' + route,
+        { cause: readinessFailure });
+    }
     const ogTitle = document.querySelector('meta[property="og:title"]')?.getAttribute('content')?.trim();
     const ogDescription = document.querySelector('meta[property="og:description"]')?.getAttribute('content')?.trim();
     const ogImage = document.querySelector('meta[property="og:image"]')?.getAttribute('content');

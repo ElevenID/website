@@ -44,3 +44,17 @@ export function installPrerenderReadiness(window, { fallbackDelayMs = 25000 } = 
     window.clearTimeout(timer);
   };
 }
+
+// Playwright executes this function in the browser. Return the ready DOM
+// snapshot in the same task as the metadata check so scripts cannot change it
+// between the readiness check and serialization.
+export function captureReadyPrerender(expectedCanonical) {
+  const html = document.documentElement;
+  if (!html.hasAttribute('data-website-error')
+    && (html.getAttribute('data-website-rendered') !== 'true'
+      || document.querySelector('link[rel="canonical"]')?.getAttribute('href') !== expectedCanonical)) {
+    return false;
+  }
+  const doctype = document.doctype ? new XMLSerializer().serializeToString(document.doctype) : '';
+  return doctype + html.outerHTML;
+}
