@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { JSDOM } from 'jsdom';
-import { installPrerenderReadiness } from '../../scripts/lib/prerender-readiness.mjs';
+import { captureReadyPrerender, installPrerenderReadiness } from '../../scripts/lib/prerender-readiness.mjs';
 
 function browser(t, { route = '/product', content = '<h1>Product</h1>' } = {}) {
   const dom = new JSDOM('<!doctype html><html class="app-ready"><body><div id="root">' + content + '</div></body></html>', {
@@ -22,6 +22,9 @@ function browser(t, { route = '/product', content = '<h1>Product</h1>' } = {}) {
     document: dom.window.document,
     source: () => dom.window.document.documentElement.getAttribute('data-website-render-source'),
     signal: () => dom.window.document.dispatchEvent(new dom.window.Event('app-rendered')),
+    capture: (expectedCanonical) => dom.window.eval(
+      '(' + captureReadyPrerender.toString() + ')(' + JSON.stringify(expectedCanonical) + ')',
+    ),
     deadline: () => {
       assert.equal(timers.size, 1);
       const [id, timer] = [...timers][0];
@@ -85,4 +88,29 @@ test('a settled demo can complete through the normal readiness signal', (t) => {
   });
   page.signal();
   assert.equal(page.source(), 'signal');
+});
+
+test('captures a ready alias only after its exact canonical metadata arrives', (t) => {
+  const page = browser(t, { route: '/verification' });
+  const expected = 'https://elevenidllc.com/verifiable-credential-api';
+  page.signal();
+  assert.equal(page.source(), 'signal');
+  assert.equal(page.capture(expected), false);
+  const canonical = page.document.createElement('link');
+  canonical.rel = 'canonical';
+  canonical.href = 'https://elevenidllc.com/';
+  page.document.head.appendChild(canonical);
+  assert.equal(page.capture(expected), false);
+  canonical.href = expected;
+  const snapshot = page.capture(expected);
+  assert.match(snapshot, /^<!DOCTYPE html><html/);
+  assert.ok(snapshot.includes(expected));
+  canonical.remove();
+  assert.ok(snapshot.includes(expected), 'Capture stays bound to the checked DOM');
+});
+
+test('captures a browser error immediately even without canonical metadata', (t) => {
+  const page = browser(t);
+  page.document.documentElement.setAttribute('data-website-error', 'route failed');
+  assert.match(page.capture('https://elevenidllc.com/product'), /data-website-error="route failed"/);
 });
