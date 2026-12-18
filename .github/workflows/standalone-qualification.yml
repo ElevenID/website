@@ -19,7 +19,13 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  scope:
+    if: github.event_name != 'workflow_dispatch'
+    uses: ./.github/workflows/website-change-scope.yml
+
   qualification:
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.docs_only != 'true' }}
     name: Standalone production qualification
     runs-on: ubuntu-26.04
     timeout-minutes: 30

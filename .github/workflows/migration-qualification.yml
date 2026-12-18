@@ -12,7 +12,13 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  scope:
+    if: github.event_name != 'workflow_dispatch'
+    uses: ./.github/workflows/website-change-scope.yml
+
   complete-assets:
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.docs_only != 'true' }}
     name: Migration asset provenance
     runs-on: ubuntu-26.04
     timeout-minutes: 5
